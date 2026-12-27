@@ -16,6 +16,9 @@ final class NowPlayingManager {
 
     func attach(to player: PlayerService) {
         self.player = player
+        #if os(iOS)
+        NowPlayingWidgetBridge.shared.attach(to: player)
+        #endif
         playbackStateCancellables.removeAll()
         let center = MPRemoteCommandCenter.shared()
 
@@ -126,6 +129,9 @@ final class NowPlayingManager {
 
     /// Reflects the current track's hearted state on the like command.
     func refreshLikeState() {
+        #if os(iOS)
+        NowPlayingWidgetBridge.shared.refresh(player: player)
+        #endif
         guard let track = player?.currentTrack else {
             MPRemoteCommandCenter.shared().likeCommand.isActive = false
             return
@@ -172,9 +178,15 @@ final class NowPlayingManager {
         info[MPNowPlayingInfoPropertyPlaybackRate] = rate
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
         MPNowPlayingInfoCenter.default().playbackState = rate > 0 ? .playing : .paused
+        #if os(iOS)
+        NowPlayingWidgetBridge.shared.updateProgress(elapsed: elapsed, rate: rate)
+        #endif
     }
 
     func clear() {
+        #if os(iOS)
+        NowPlayingWidgetBridge.shared.clear(forceReload: true)
+        #endif
         artworkTask?.cancel()
         artworkTask = nil
         info = [:]
