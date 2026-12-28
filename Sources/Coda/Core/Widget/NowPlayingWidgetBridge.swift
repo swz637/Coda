@@ -1,7 +1,6 @@
 #if os(iOS)
 import Combine
 import Foundation
-import Security
 import UIKit
 import WidgetKit
 
@@ -110,7 +109,8 @@ final class NowPlayingWidgetBridge {
         let elapsed = max(0, elapsedOverride ?? activePlayer?.progress ?? 0)
         let isPlaying = isPlayingOverride ?? activePlayer?.isPlaying ?? false
         let isLiked = AccountStore.shared.isLiked(track.id)
-        let artworkURL = (track.album.picUrl?.resizedImageURL(512) ?? track.album.picUrl)?.absoluteString
+        let coverURL: URL? = track.album.picUrl?.resizedImageURL(512) ?? track.album.picUrl.flatMap { URL(string: $0) }
+        let artworkURL = coverURL?.absoluteString
 
         let coverChangedTrack = artworkTrackID != track.id
         let coverVersion = coverChangedTrack ? 0 : lastCoverVersionForSameTrack()
@@ -141,7 +141,7 @@ final class NowPlayingWidgetBridge {
         }
 
         if coverChangedTrack || !hasCoverFile {
-            loadArtwork(for: track.id, url: track.album.picUrl?.resizedImageURL(512) ?? track.album.picUrl, into: container)
+            loadArtwork(for: track.id, url: coverURL, into: container)
         }
     }
 
@@ -283,12 +283,7 @@ final class NowPlayingWidgetBridge {
             ordered.append(id)
         }
 
-        // Groups actually granted by the current code signature (survives Sideloadly rewriting).
-        let granted = grantedEntitlementGroups()
-        for g in granted where g == defaultAppGroup { append(g) }
-        for g in granted { append(g) }
-
-        // AltStore / SideStore record rewritten groups in Info.plist.
+        // AltStore / SideStore record rewritten groups in Info.plist (`ALTAppGroups`).
         if let raw = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") {
             if let list = raw as? [String] {
                 for g in list { append(g) }
@@ -298,15 +293,14 @@ final class NowPlayingWidgetBridge {
             }
         }
         append(defaultAppGroup)
-        return ordered
-    }
 
-    private static func grantedEntitlementGroups() -> [String] {
-        guard let task = SecTaskCreateFromSelf(nil),
-              let value = SecTaskCopyValueForEntitlement(
-                task, "com.apple.developer.application-groups" as CFString, nil
-              ) as? [Any] else { return [] }
-        return value.compactMap { $0 as? String }
+        // containerURL(forSecurityApplicationGroupIdentifier:) returns non-nil only
+        // for groups actually granted by the current signature, so probing extra
+        // bundle-derived candidates is safe and covers rewritten group names.
+        let rawID = Bundle.main.bundleIdentifier ?? ""
+        let baseID = rawID.hasSuffix(".widgets") ? String(rawID.dropLast(8)) : rawID
+        if !baseID.isEmpty { append("group.\(baseID)") }
+        return ordered
     }
 }
 #endif

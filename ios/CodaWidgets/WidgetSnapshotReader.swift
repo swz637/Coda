@@ -1,5 +1,4 @@
 import Foundation
-import Security
 
 /// Codable mirror of the snapshot written by `NowPlayingWidgetBridge` in CodaCore.
 /// Kept self-contained so the widget extension does not link the player core.
@@ -56,10 +55,6 @@ enum CodaWidgetSnapshotReader {
             ordered.append(id)
         }
 
-        let granted = grantedEntitlementGroups()
-        for g in granted where g == defaultAppGroup { append(g) }
-        for g in granted { append(g) }
-
         if let raw = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") {
             if let list = raw as? [String] {
                 for g in list { append(g) }
@@ -69,14 +64,10 @@ enum CodaWidgetSnapshotReader {
             }
         }
         append(defaultAppGroup)
-        return ordered
-    }
 
-    private static func grantedEntitlementGroups() -> [String] {
-        guard let task = SecTaskCreateFromSelf(nil),
-              let value = SecTaskCopyValueForEntitlement(
-                task, "com.apple.developer.application-groups" as CFString, nil
-              ) as? [Any] else { return [] }
-        return value.compactMap { $0 as? String }
+        let rawID = Bundle.main.bundleIdentifier ?? ""
+        let baseID = rawID.hasSuffix(".widgets") ? String(rawID.dropLast(8)) : rawID
+        if !baseID.isEmpty { append("group.\(baseID)") }
+        return ordered
     }
 }

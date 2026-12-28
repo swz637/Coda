@@ -24,10 +24,10 @@
 
 ### App Group 与侧载兼容（重要）
 
-- 未写死只查 `group.wow.caicai.coda`：运行时按顺序尝试
-  1. 当前进程签名 entitlements 里的 `com.apple.developer.application-groups`（`SecTaskCopyValueForEntitlement`）；
-  2. `Info.plist` 中 AltStore / SideStore 写入的 `ALTAppGroups`；
-  3. 默认值 `group.wow.caicai.coda`。
+- 未写死只查 `group.wow.caicai.coda`：运行时按顺序尝试候选并用系统接口 `containerURL(forSecurityApplicationGroupIdentifier:)` 验证（只有当前签名真正授权了该 Group 才会返回非空目录）：
+  1. `Info.plist` 中 AltStore / SideStore 写入的 `ALTAppGroups`（数组或字典值）；
+  2. 默认组名 `group.wow.caicai.coda`；
+  3. 从 Bundle ID 推导的 `group.<bundleID>`（扩展自动去掉 `.widgets` 后缀）。
 - 主 App 与小组件扩展运行同一套解析逻辑，Sideloadly 免费证书改写 Group ID 时两者也会选中同一个共享容器。
 - 小组件不需要访问钥匙串（登录态由主 App 进程持有并执行操作）。
 
