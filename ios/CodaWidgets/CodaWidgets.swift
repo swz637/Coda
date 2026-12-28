@@ -70,6 +70,7 @@ struct CodaNowPlayingWidgetView: View {
                 mediumView
             }
         }
+        .padding(.horizontal, 8)
         .padding(.vertical, 4)
     }
 
@@ -127,6 +128,8 @@ struct CodaNowPlayingWidgetView: View {
                     Text("Coda")
                         .font(.system(size: 11, weight: .medium))
                         .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .fixedSize()
                 }
                 .padding(.bottom, 2)
             }

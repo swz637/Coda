@@ -55,3 +55,11 @@ bash Scripts/build-ios-widget-ipa.sh
 2. **不要修改 Bundle ID**（保持 `wow.caicai.coda`），覆盖安装可保留现有登录与歌单数据。
 3. 确保**不要勾选** Sideloadly 的 **Remove Extensions / 移除扩展** 选项（否则小组件扩展会被删掉）。
 4. 若免费 Apple ID 签名时提示 App Groups / 描述文件相关限制，可尝试使用付费开发者账号，或在 Sideloadly 的 Advanced Options 里让 Sideloadly 自动处理 App Groups；成功后长按桌面空白处 → 左上角 `+` → 搜索 **Coda** 添加小组件。
+
+## 免费 Apple ID（无 App Groups）下的共享通道
+
+个人免费开发者团队的描述文件不包含 App Groups 权限。此时主 App 与小组件会自动回退到**共享钥匙串**（keychain access group `<TeamID>.coda.nowplaying.bridge`，由 `embedded.mobileprovision` 中的 `application-identifier` 推导）同步快照和封面 JPEG（240px）。
+
+- 主 App `NowPlayingManager` 已订阅 `PlayerService.$isPlaying`，暂停/播放会立刻写快照并 `reloadTimelines`，不依赖 8 秒进度节流。
+- 波点插件曲目 ID 为负数哈希（`PlatformCatalogStore.identifier`），判断"有无曲目"必须用 `trackID != 0`，不能用 `> 0`。
+- 在 Xcode 真机调试免费账号时，需要在 entitlements 中显式加入共享的 `keychain-access-groups`（第 1 项保留 App 默认组以保登录态，第 2 项为 `<TeamID>.coda.nowplaying.bridge`），并保持 Bundle ID 后缀与 Sideloadly 安装的一致（例如 `wow.caicai.coda.D5Q2N4A6W9`）才能覆盖安装。

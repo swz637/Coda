@@ -17,6 +17,9 @@ XCODEGEN_BIN="$(command -v xcodegen || true)"
 if [ -z "$XCODEGEN_BIN" ]; then
   XG_DIR="${HOME}/.cache/coda-xcodegen/2.49.1"
   XCODEGEN_BIN="$XG_DIR/xcodegen/bin/xcodegen"
+  if [ ! -x "$XCODEGEN_BIN" ] && [ -x "${HOME}/.cache/coda-xcodegen/2.49.1-xcodegen/bin/xcodegen" ]; then
+    XCODEGEN_BIN="${HOME}/.cache/coda-xcodegen/2.49.1-xcodegen/bin/xcodegen"
+  fi
   if [ ! -x "$XCODEGEN_BIN" ]; then
     echo "==> 下载 XcodeGen 2.49.1 ..."
     mkdir -p "$XG_DIR"
